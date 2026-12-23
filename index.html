@@ -253,7 +253,7 @@ function sOff(m){const v=voices[m];if(v&&ac){relV(v,ac.currentTime);delete voice
 
 /* ---------- 상태 ---------- */
 let cur=null,mode='game',speed=1,sound=true,custom=null,syncOff=0,hand='both',kbSel='def',sheetOn=true,groups=[],sheetH=0,HK=0,clefFont=false;
-const lastHitAt=new Map();
+const lastHitAt=new Map();let comboT=0;
 let notes=[],lo=48,hi=72,endT=0,songTime=0,running=false,paused=false,waiting=false;
 let ni=0,score=0,combo=0,maxCombo=0,per=0,good=0,miss=0,wrong=0,holdOk=0,holdShort=0,longTotal=0,fbText='',fbT=0,fbCol='#fff';
 const pressed=new Map(); // midi -> 출처
@@ -323,7 +323,7 @@ function tAt(ts){
   return songTime+(ts-last)/1000*speed;
 }
 function hit(n,kind,m){
-  lastHitAt.set(m,performance.now());
+  lastHitAt.set(m,performance.now());comboT=performance.now();
   n.h=1;combo++;maxCombo=Math.max(maxCombo,combo);
   if(n.d>=LONG)holds.set(m,n);
   setTimeout(()=>fxHit(m,kind==='p'),0);
@@ -577,12 +577,18 @@ function draw(){
   ctx.restore();
   // 점수판
   ctx.textAlign='left';ctx.fillStyle='#f6f1ff';ctx.font='22px Jua,sans-serif';
-  if(mode!=='listen'){ctx.fillText(String(score),12,30+sheetH);ctx.font='15px Jua,sans-serif';ctx.fillStyle='#b9aee0';ctx.fillText(combo>1?combo+' 콤보':'',12,52+sheetH)}
+  if(mode!=='listen'){ctx.fillText(String(score),12,30+sheetH);}
   else{ctx.font='16px Jua,sans-serif';ctx.fillStyle='#b9aee0';ctx.fillText('듣기 모드',12,28+sheetH)}
   if(running&&songTime<0){ctx.textAlign='center';ctx.font='56px Jua,sans-serif';ctx.fillStyle='#ffc94d';ctx.fillText(String(Math.min(3,Math.max(1,Math.ceil(-songTime)))),W/2,fallH/2+sheetH)}
   if(waiting&&mode==='wait'){ctx.textAlign='center';ctx.font='18px Jua,sans-serif';ctx.fillStyle='#6ad1ff';ctx.fillText('불이 들어온 건반을 눌러요',W/2,fallH-14+sheetH)}
   const age=performance.now()-fbT;
   if(fbText&&age<600){ctx.globalAlpha=1-age/600;ctx.textAlign='center';ctx.font='34px Jua,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#1a1033';ctx.strokeText(fbText,W/2,fallH*.38-age/20+sheetH);ctx.fillStyle=fbCol.trim()||'#fff';ctx.fillText(fbText,W/2,fallH*.38-age/20+sheetH);ctx.globalAlpha=1}
+  if(combo>1&&mode!=='listen'&&running){
+    const pop=Math.max(0,1-(performance.now()-comboT)/200),cy=fallH*.38+sheetH+38;
+    ctx.save();ctx.translate(W/2,cy);ctx.scale(1+.3*pop,1+.3*pop);
+    ctx.textAlign='center';ctx.font='26px Jua,sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#1a1033';
+    const tx=combo+' 콤보';ctx.strokeText(tx,0,0);ctx.fillStyle=combo>=50?'#ff7a59':combo>=10?'#ffc94d':'#f6f1ff';ctx.fillText(tx,0,0);ctx.restore();
+  }
   if(burst){const ag=(now-burst.t)/1000;
     if(ag>1.2)burst=null;else{const sc=1+Math.max(0,.4-ag)*1.5;ctx.save();ctx.globalAlpha=Math.min(1,(1.2-ag)*2);ctx.translate(W/2,fallH*.2+sheetH);ctx.scale(sc,sc);
       ctx.textAlign='center';ctx.font='42px Jua,sans-serif';ctx.lineWidth=6;ctx.strokeStyle='#2a1452';ctx.strokeText(burst.txt,0,0);
