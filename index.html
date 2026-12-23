@@ -6,7 +6,7 @@
 <title>피아노 레인</title>
 <meta name="claude:search" content="떨어지는 노트를 보고 피아노 건반을 치는 피아노 연습 앱입니다. 처음 배우기(오른손·왼손·양손, 음계), 반주 코드 연습, 단계별 레슨 코스, MIDI 파일 자유곡 연습으로 나뉘며 손가락 번호와 코드 이름을 보여 줍니다. MIDI 건반이나 화면 건반으로 치고 점수와 별을 받는 Synthesia 같은 어두운 무대 화면입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=Noto+Music&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#1a1033;--panel:#251847;--ink:#f6f1ff;--dim:#b9aee0;--coral:#ff7a59;--gold:#ffc94d;--sky:#6ad1ff;--line:#3a2a66}
 *{box-sizing:border-box;min-width:0}
@@ -252,7 +252,7 @@ function sOn(m,vel,dur,at){
 function sOff(m){const v=voices[m];if(v&&ac){relV(v,ac.currentTime);delete voices[m]}}
 
 /* ---------- 상태 ---------- */
-let cur=null,mode='game',speed=1,sound=true,custom=null,syncOff=0,hand='both',kbSel='def',sheetOn=true,groups=[],sheetH=0,HK=0;
+let cur=null,mode='game',speed=1,sound=true,custom=null,syncOff=0,hand='both',kbSel='def',sheetOn=true,groups=[],sheetH=0,HK=0,clefFont=false;
 const lastHitAt=new Map();
 let notes=[],lo=48,hi=72,endT=0,songTime=0,running=false,paused=false,waiting=false;
 let ni=0,score=0,combo=0,maxCombo=0,per=0,good=0,miss=0,wrong=0,holdOk=0,holdShort=0,longTotal=0,fbText='',fbT=0,fbCol='#fff';
@@ -295,7 +295,7 @@ function layout(){
   const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   sheetH=sheetOn?Math.round(Math.min(124,Math.max(78,H*.27))):0;HK=H-sheetH;
-  kbH=Math.max(80,Math.min(170,HK*.24));fallH=HK-kbH;
+  kbH=Math.max(56,Math.min(118,HK*.17));fallH=HK-kbH;
   keys={};whites=[];
   let nW=0;for(let m=lo;m<=hi;m++)if(!isBlack(m))nW++;
   const ww=W/Math.max(nW,1),bw=ww*.6;let wi=0;
@@ -425,18 +425,27 @@ function fxHit(m,perfect){
   if([10,25,50,100,150,200].includes(combo)){burst={t:performance.now(),txt:combo+' 콤보!'};shake=calm?0:8}
 }
 /* ---------- 악보 (맨 위 한 줄) ---------- */
+const CLEF_G=4.6,CLEF_GY=0.2,CLEF_F=4.6,CLEF_FY=3.1;
 const PCM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]];
 function drawSheet(){
   if(!sheetH)return;
-  const s=(sheetH-8)/38,yOf=i=>4+(47-i)*s,x0=50,rx=Math.max(3,s*1.45),ry=Math.max(2.2,s*1.05);
+  const s=(sheetH-8)/38,yOf=i=>4+(47-i)*s,x0=62,rx=Math.max(3,s*1.45),ry=Math.max(2.2,s*1.05);
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,sheetH);ctx.clip();
   ctx.fillStyle='#1a0f33';ctx.fillRect(0,0,W,sheetH);
   ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(0,sheetH-2,W,2);
   ctx.strokeStyle='#8c7fc4';ctx.lineWidth=1;
-  for(const b of [30,18])for(let k=0;k<5;k++){const y=Math.round(yOf(b+k*2))+.5;ctx.beginPath();ctx.moveTo(x0-10,y);ctx.lineTo(W-4,y);ctx.stroke()}
-  ctx.beginPath();ctx.moveTo(x0-10.5,yOf(38));ctx.lineTo(x0-10.5,yOf(18));ctx.stroke();
+  for(const b of [30,18])for(let k=0;k<5;k++){const y=Math.round(yOf(b+k*2))+.5;ctx.beginPath();ctx.moveTo(4,y);ctx.lineTo(W-4,y);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(4.5,yOf(38));ctx.lineTo(4.5,yOf(18));ctx.stroke();
   ctx.fillStyle='#b9aee0';ctx.font='11px "Noto Sans KR",sans-serif';ctx.textAlign='left';
-  ctx.fillText('오른손',3,yOf(34)+4);ctx.fillText('왼손',3,yOf(22)+4);
+  // 높은음자리표(솔 = 아래서 둘째 줄)와 낮은음자리표(파 = 위에서 둘째 줄)
+  const L=s*2;ctx.fillStyle='#e4dcff';ctx.textAlign='left';
+  if(clefFont){
+    ctx.font=Math.round(L*CLEF_G)+'px "Noto Music"';ctx.fillText('\u{1D11E}',9,yOf(32)+L*CLEF_GY);
+    ctx.font=Math.round(L*CLEF_F)+'px "Noto Music"';ctx.fillText('\u{1D122}',9,yOf(24)+L*CLEF_FY);
+  }else{
+    ctx.font='italic bold '+Math.round(L*3)+'px serif';ctx.fillText('G',14,yOf(32)+L*1.0);
+    ctx.fillText('F',14,yOf(24)+L*1.0);
+  }
   if(!groups.length){ctx.restore();return}
   let a=0,b=groups.length;const tt=songTime-.06;
   while(a<b){const c=(a+b)>>1;if(groups[c].t<tt)a=c+1;else b=c}
@@ -793,6 +802,7 @@ function boot(d){
   if([-.15,-.1,-.05,0,.05,.1,.15].includes(s.syncOff))syncOff=s.syncOff;
   $('sync').value=String(syncOff);
   if(['def','88','fit'].includes(s.kbSel))kbSel=s.kbSel;if(typeof s.sheetOn==='boolean')sheetOn=s.sheetOn;$('kb').value=kbSel;updSheet();
+  try{document.fonts.load('40px "Noto Music"','\u{1D11E}\u{1D122}').then(()=>{clefFont=document.fonts.check('40px "Noto Music"','\u{1D11E}')}).catch(()=>{})}catch(e){}
   renderHome();$('mode').value=mode;$('speed').value=String(speed);updSnd();
   prepare();requestAnimationFrame(frame);
 }
