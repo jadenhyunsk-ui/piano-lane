@@ -37,6 +37,7 @@ header label{font-size:13px;color:var(--dim);display:flex;align-items:center;gap
   <span id="mstat" class="pill">건반 미연결</span>
   <button id="bmidi">건반 연결</button>
   <span class="grow"></span>
+  <button id="bsheet" aria-pressed="true">🎼 악보 숨기기</button>
   <button id="bopt">⚙ 설정</button>
   <button id="bback">☰ 메뉴</button>
   <span id="ttl" class="ttl"></span>
@@ -63,7 +64,6 @@ header label{font-size:13px;color:var(--dim);display:flex;align-items:center;gap
     <option value="0.05">소리 +50ms</option><option value="0.1">소리 +100ms</option><option value="0.15">소리 +150ms</option>
   </select>
   <select id="kb" aria-label="건반 범위"><option value="def">건반 기본(레슨별)</option><option value="88">88건반 전체</option><option value="fit">확대(곡 범위)</option></select>
-  <button id="bsheet">악보 켬</button>
   <button id="bsnd">앱 소리 켬</button>
   <button id="bfs">전체화면</button>
   </div>
@@ -768,7 +768,7 @@ $('bback').onclick=()=>{stop();if(cur&&cur.sec)openSec(cur.sec);else{renderHome(
 $('bnext').onclick=()=>{const n=nextLesson();if(n)openLesson(n)};
 
 /* ---------- 버튼 ---------- */
-function updSheet(){$('bsheet').textContent=sheetOn?'악보 켬':'악보 끔'}
+function updSheet(){const b=$('bsheet');b.textContent=sheetOn?'🎼 악보 숨기기':'🎼 악보 보이기';b.setAttribute('aria-pressed',String(sheetOn))}
 function updSnd(){$('bsnd').textContent=sound?'앱 소리 켬':'앱 소리 끔'}
 function save(){store.set('pl_set',{mode,speed,sound,syncOff,kbSel,sheetOn})}
 $('hand').onchange=e=>{hand=e.target.value;stop();prepare();show('ovStart')};
