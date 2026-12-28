@@ -524,7 +524,7 @@ function drawSheet(){
   const sysH=(34+GAPH)*SH.s+14,mt=SH.mt,curB=songTime/mt.sb;
   let mi=Math.floor((curB-mt.off)/mt.bar+1e-6)-SH.first;mi=Math.max(0,Math.min(SH.meas.length-1,mi));
   const cm=SH.meas[mi];let cc=0;for(let c=0;c<cm.cols.length;c++)if(cm.cols[c]<=curB+.04)cc=c;
-  const from=editing?editTop:cm.sys,ecm={cols:[],sys:-1};hits=[];geo=[];
+  const from=editing?editTop:cm.sys,ecm={cols:[],sys:-1};hits=[];rhits=[];geo=[];
   for(let r=0;r<lpp;r++){const sy=SH.sys[from+r];if(!sy)break;drawSystem(sy,4+r*sysH,editing?ecm:cm,editing?0:cc,editing?-1:curB)}
   ctx.fillStyle='#7d70b0';ctx.font='10px "Noto Sans KR",sans-serif';ctx.textAlign='right';
   ctx.fillText((from+1)+' / '+SH.sys.length+'줄',W-4,sheetH-5);
@@ -577,7 +577,7 @@ function drawSystem(sy,y0,cm,cc,curB){
         if(i>base+8)for(let l=base+10;l<=i;l+=2){const y=Math.round(yQ(l))+.5;ctx.beginPath();ctx.moveTo(x-rx*1.6,y);ctx.lineTo(x+rx*1.6,y);ctx.stroke()}
       };
       const rest=e=>{
-        const x=e.type==='wr'?xm+ms.W/2:cx[e.col],d=e.dur;
+        const x=e.type==='wr'?xm+ms.W/2:cx[e.col],d=e.dur;rhits.push({x,y:yQ(base+4),bt:e.type==='wr'?ms.b0:e.bt,dur:d,si});
         ctx.fillStyle=ctx.strokeStyle='#cfc6ee';ctx.lineWidth=Math.max(1.6,s*.55);ctx.lineCap='round';
         if(d>=4||e.type==='wr')ctx.fillRect(x-L*.6,yQ(base+6),L*1.2,s*.95);
         else if(d>=2)ctx.fillRect(x-L*.6,yQ(base+4)-s*.95,L*1.2,s*.95);
@@ -928,7 +928,7 @@ $('bTok').onclick=()=>{
 $('bTno').onclick=()=>$('ovTrk').classList.remove('show');
 
 /* ---------- 악보 편집 (멈춤 → ✏ 악보 편집) ---------- */
-let editing=false,editTop=0,editPrevSheet='1',edMode='note',hits=[],geo=[],edUndo=[];
+let editing=false,editTop=0,editPrevSheet='1',edMode='note',hits=[],rhits=[],geo=[],edUndo=[];
 const sel=new Set(),edKey=()=>(curSong().id||'')+'|'+(curSong().name||'');
 const staffOf=n=>n.staff!=null?n.staff:(n.hand==='L'?1:n.hand==='R'?0:(n.m<60?1:0));
 const isTwoHand=()=>notes.some(n=>n.hand==='R')&&notes.some(n=>n.hand==='L');
@@ -990,6 +990,8 @@ function edOp(f){
   if(!sel.size&&!(f.all))return;
   edPush();for(const n of [...sel])f(n);edAfter();
 }
+const curBeats=n=>Math.max(.125,Math.round((n.bl!=null?n.bl:n.d/sbNow()/.92)*8)/8);
+function setLen(n,b){b=Math.max(.125,Math.round(b*8)/8);n.d=b*sbNow()*.92;n.bl=b}
 const clampM=m=>Math.max(21,Math.min(108,m));
 const EDOPS={
   del:()=>{if(!sel.size)return;edPush();notes=notes.filter(n=>!sel.has(n));sel.clear();edAfter()},
@@ -997,8 +999,8 @@ const EDOPS={
   dn1:()=>{edOp(n=>{n.m=clampM(n.m-1);delete n.bl});const f=[...sel][0];if(f)hear(f.m)},
   up12:()=>{edOp(n=>{n.m=clampM(n.m+12)});const f=[...sel][0];if(f)hear(f.m)},
   dn12:()=>{edOp(n=>{n.m=clampM(n.m-12)});const f=[...sel][0];if(f)hear(f.m)},
-  lenp:()=>edOp(n=>{n.d+=unitBeats()*sbNow();delete n.bl}),
-  lenm:()=>edOp(n=>{n.d=Math.max(.125*sbNow(),n.d-unitBeats()*sbNow());delete n.bl}),
+  lenp:()=>edOp(n=>setLen(n,curBeats(n)+unitBeats())),
+  lenm:()=>edOp(n=>setLen(n,Math.max(.125,curBeats(n)-unitBeats()))),
   back:()=>edOp(n=>{n.t=Math.max(0,n.t-unitBeats()*sbNow());delete n.bl}),
   fwd:()=>edOp(n=>{n.t+=unitBeats()*sbNow();delete n.bl}),
   treb:()=>edOp(n=>{n.staff=0}),
@@ -1042,7 +1044,17 @@ function edTap(x,y){
     let best=null,bd=26*26;
     for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;best=h}}
     if(best){if(sel.has(best.n))sel.delete(best.n);else{sel.add(best.n);hear(best.n.m)}}
-    else sel.clear();
+    else{
+      // 쉼표를 누르면 그 자리에 음표를 만든다 (쉼표 길이 그대로, 앞 음과 같은 높이)
+      let rb=null,rd=26*26;for(const h of rhits){const d=(h.x-x)**2+(h.y-y)**2;if(d<rd){rd=d;rb=h}}
+      if(rb){
+        const sb=sbNow(),prev=notes.filter(n=>staffOf(n)===rb.si&&n.t<=rb.bt*sb+.001).pop()||notes.filter(n=>staffOf(n)===rb.si)[0];
+        const m=prev?prev.m:(rb.si?50:71);edPush();
+        const nn={m,t:rb.bt*sb,d:rb.dur*sb*.92,bl:rb.dur,h:0,a0:false,staff:rb.si};
+        if(notes.some(n=>n.hand))nn.hand=rb.si?'L':'R';
+        applyAuto(nn);notes.push(nn);sel.clear();sel.add(nn);hear(m);edAfter();
+      }else sel.clear();
+    }
     updEdBar();return;
   }
   const g=geo.find(g=>x>=g.x&&x<g.x+g.w&&y>=g.y0&&y<g.y0+g.h);
