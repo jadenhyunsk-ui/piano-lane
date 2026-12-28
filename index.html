@@ -79,10 +79,11 @@ main{position:relative;flex:1}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(14,8,30,.78);padding:16px;z-index:5}
 .ov.show{display:grid}
-#ebar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:none;background:rgba(26,15,51,.97);border-top:1px solid var(--line);padding:6px 8px;gap:10px;align-items:center}
-#ebar.show{display:flex}#ebar .eleft{flex:1;display:flex;flex-direction:column;gap:6px}
-.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;flex:none}.dpad button{min-height:56px!important;font-size:22px!important;padding:0!important}
-.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .d{grid-column:2;grid-row:2}.dpad .r{grid-column:3;grid-row:2}#ebar .er{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#ebar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:none;background:rgba(26,15,51,.97);border-top:1px solid var(--line);padding:6px 8px;gap:6px;flex-direction:column}
+#ebar.show{display:flex}#ebar .er{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#ebar .pane{display:none}#ebar .pane.on{display:block}
+#ebar .hint{color:#b9aee0;font-size:13px}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;flex:none;margin-left:auto}.dpad button{min-height:52px!important;font-size:22px!important;padding:0!important}
+.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .d{grid-column:2;grid-row:2}.dpad .r{grid-column:3;grid-row:2}
 #ebar button,#ebar select{min-height:42px;padding:4px 11px;font-size:14px}#ebar button.on{background:#6ad1ff;color:#10222c;border-color:#6ad1ff}#edInfo{color:#b9aee0;font-size:13px;margin-left:6px}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto}
@@ -174,15 +175,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     </div>
   </div>
 <div id="ebar">
-  <div class="eleft">
-  <div class="er"><button data-mode="note">음표 선택</button><button data-mode="move">음표 이동</button><button data-mode="bar">마디 선택</button><button data-mode="add">음표 추가</button>
+  <div class="er"><button data-mode="note">선택</button><button data-mode="edit">수정</button><button data-mode="move">이동</button><button data-mode="add">음표 추가</button>
    <select id="edUnit"><option value="0.25">단위 ¼박</option><option value="0.5">단위 ½박</option><option value="1" selected>단위 1박</option></select><span id="edInfo"></span></div>
-  <div class="er"><button data-op="del">삭제</button><button data-op="up12">옥타브 ▲</button><button data-op="dn12">옥타브 ▼</button>
-   <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="auto">자동반주 ↔ 내가 침</button><button data-op="clr">선택 해제</button></div>
-  <div class="er"><select id="edQ"><option value="0.25">박자 ¼박(16분)</option><option value="0.5" selected>박자 ½박(8분)</option><option value="1">박자 1박</option></select><button data-op="quant">박자 맞추기</button>
-   <button data-op="undo">되돌리기</button><button data-op="reset">원본 복원</button><button data-op="up">윗줄 보기</button><button data-op="down">아랫줄 보기</button><button data-op="done" class="main">완료</button></div>
-  </div>
-  <div class="dpad"><button data-op="up1" class="u" aria-label="반음 올리기">▲</button><button data-op="back" class="l" aria-label="앞으로">◀</button><button data-op="dn1" class="d" aria-label="반음 내리기">▼</button><button data-op="fwd" class="r" aria-label="뒤로">▶</button></div>
+  <div class="pane" data-pane="note"><div class="er"><span class="hint">음표를 눌러 고르세요 (여러 개 가능, 쉼표를 누르면 음표로 바뀜)</span><button data-op="clr">선택 해제</button></div></div>
+  <div class="pane" data-pane="edit"><div class="er"><button data-op="del">삭제</button><button data-op="up12">옥타브 ▲</button><button data-op="dn12">옥타브 ▼</button>
+   <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="auto">자동반주 ↔ 내가 침</button>
+   <select id="edQ"><option value="0.25">박자 ¼박(16분)</option><option value="0.5" selected>박자 ½박(8분)</option><option value="1">박자 1박</option></select><button data-op="quant">박자 맞추기</button></div></div>
+  <div class="pane" data-pane="move"><div class="er mv"><span class="hint">음표를 끌어서 옮기거나, 선택한 뒤 커서로 옮기세요</span>
+   <div class="dpad"><button data-op="up1" class="u" aria-label="반음 올리기">▲</button><button data-op="back" class="l" aria-label="앞으로">◀</button><button data-op="dn1" class="d" aria-label="반음 내리기">▼</button><button data-op="fwd" class="r" aria-label="뒤로">▶</button></div></div></div>
+  <div class="pane" data-pane="add"><div class="er"><span class="hint">악보의 원하는 자리를 누르면 음표가 생겨요 (길이는 선택·수정 탭에서)</span></div></div>
+  <div class="er"><button data-op="undo">되돌리기</button><button data-op="reset">원본 복원</button><button data-op="up">윗줄 보기</button><button data-op="down">아랫줄 보기</button><button data-op="done" class="main">완료</button></div>
 </div>
 </main>
 
@@ -990,7 +992,8 @@ function endEdit(){
   sheetMode=editPrevSheet;$('bsheet').disabled=false;$('ebar').classList.remove('show');updSheet();layout();
 }
 function updEdBar(){$('edInfo').textContent=sel.size?'선택 '+sel.size+'개':'음표를 눌러 고르세요';
-  for(const b of document.querySelectorAll('#ebar [data-mode]'))b.classList.toggle('on',b.dataset.mode===edMode)}
+  for(const b of document.querySelectorAll('#ebar [data-mode]'))b.classList.toggle('on',b.dataset.mode===edMode);
+  for(const p of document.querySelectorAll('#ebar .pane'))p.classList.toggle('on',p.dataset.pane===edMode);setTimeout(layout,0)}
 function edOp(f){
   if(!sel.size&&!(f.all))return;
   edPush();for(const n of [...sel])f(n);edAfter();
@@ -1071,7 +1074,7 @@ function edMove(n,x,y){
 }
 function edTap(x,y){
   if(!SH)return;
-  if(edMode==='note'||edMode==='move'){
+  if(edMode!=='add'){
     let best=null,bd=26*26;
     for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;best=h}}
     if(best){if(sel.has(best.n))sel.delete(best.n);else{sel.add(best.n);hear(best.n.m)}}
@@ -1090,10 +1093,6 @@ function edTap(x,y){
   }
   const g=geo.find(g=>x>=g.x&&x<g.x+g.w&&y>=g.y0&&y<g.y0+g.h);
   if(!g)return;
-  if(edMode==='bar'){
-    const ns=notes.filter(n=>n.bt>=g.b0-1e-6&&n.bt<g.b1-1e-6),all=ns.length&&ns.every(n=>sel.has(n));
-    for(const n of ns)all?sel.delete(n):sel.add(n);updEdBar();return;
-  }
   const L0=locate(x,y,g);const {bt,m,treb:trebStaff}=L0;
   edPush();
   const sb=sbNow(),nn={m,t:bt*sb,d:Math.max(u,1)*sb*.92,h:0,a0:false,staff:trebStaff?0:1};
