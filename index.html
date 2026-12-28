@@ -516,10 +516,10 @@ function drawSheet(){
   const sysH=34*SH.s+14,mt=SH.mt,curB=songTime/mt.sb;
   let mi=Math.floor((curB-mt.off)/mt.bar+1e-6)-SH.first;mi=Math.max(0,Math.min(SH.meas.length-1,mi));
   const cm=SH.meas[mi];let cc=0;for(let c=0;c<cm.cols.length;c++)if(cm.cols[c]<=curB+.04)cc=c;
-  const pg=Math.floor(cm.sys/lpp),from=pg*lpp;
+  const from=cm.sys;
   for(let r=0;r<lpp;r++){const sy=SH.sys[from+r];if(!sy)break;drawSystem(sy,4+r*sysH,cm,cc,curB)}
   ctx.fillStyle='#7d70b0';ctx.font='10px "Noto Sans KR",sans-serif';ctx.textAlign='right';
-  ctx.fillText((pg+1)+' / '+Math.ceil(SH.sys.length/lpp)+(lpp===1?'줄':'쪽'),W-4,sheetH-5);
+  ctx.fillText((from+1)+' / '+SH.sys.length+'줄',W-4,sheetH-5);
   ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(0,sheetH-2,W,2);
   ctx.restore();
 }
