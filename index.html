@@ -79,8 +79,10 @@ main{position:relative;flex:1}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(14,8,30,.78);padding:16px;z-index:5}
 .ov.show{display:grid}
-#ebar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:none;background:rgba(26,15,51,.97);border-top:1px solid var(--line);padding:6px 8px;flex-direction:column;gap:6px}
-#ebar.show{display:flex}#ebar .er{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#ebar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:none;background:rgba(26,15,51,.97);border-top:1px solid var(--line);padding:6px 8px;gap:10px;align-items:center}
+#ebar.show{display:flex}#ebar .eleft{flex:1;display:flex;flex-direction:column;gap:6px}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;flex:none}.dpad button{min-height:56px!important;font-size:22px!important;padding:0!important}
+.dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .d{grid-column:2;grid-row:2}.dpad .r{grid-column:3;grid-row:2}#ebar .er{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #ebar button,#ebar select{min-height:42px;padding:4px 11px;font-size:14px}#ebar button.on{background:#6ad1ff;color:#10222c;border-color:#6ad1ff}#edInfo{color:#b9aee0;font-size:13px;margin-left:6px}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto}
@@ -172,13 +174,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     </div>
   </div>
 <div id="ebar">
+  <div class="eleft">
   <div class="er"><button data-mode="note">음표 선택</button><button data-mode="move">음표 이동</button><button data-mode="bar">마디 선택</button><button data-mode="add">음표 추가</button>
    <select id="edUnit"><option value="0.25">단위 ¼박</option><option value="0.5">단위 ½박</option><option value="1" selected>단위 1박</option></select><span id="edInfo"></span></div>
-  <div class="er"><button data-op="del">삭제</button><button data-op="up1">반음 ▲</button><button data-op="dn1">반음 ▼</button><button data-op="up12">옥타브 ▲</button><button data-op="dn12">옥타브 ▼</button>
-   <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="back">◀ 앞으로</button><button data-op="fwd">뒤로 ▶</button>
-   <button data-op="treb">높은음자리로</button><button data-op="bass">낮은음자리로</button><button data-op="auto">자동반주 ↔ 내가 침</button><button data-op="clr">선택 해제</button></div>
+  <div class="er"><button data-op="del">삭제</button><button data-op="up12">옥타브 ▲</button><button data-op="dn12">옥타브 ▼</button>
+   <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="auto">자동반주 ↔ 내가 침</button><button data-op="clr">선택 해제</button></div>
   <div class="er"><select id="edQ"><option value="0.25">박자 ¼박(16분)</option><option value="0.5" selected>박자 ½박(8분)</option><option value="1">박자 1박</option></select><button data-op="quant">박자 맞추기</button>
-   <button data-op="undo">되돌리기</button><button data-op="reset">원본 복원</button><button data-op="up">▲ 윗줄</button><button data-op="down">▼ 아랫줄</button><button data-op="done" class="main">완료</button></div>
+   <button data-op="undo">되돌리기</button><button data-op="reset">원본 복원</button><button data-op="up">윗줄 보기</button><button data-op="down">아랫줄 보기</button><button data-op="done" class="main">완료</button></div>
+  </div>
+  <div class="dpad"><button data-op="up1" class="u" aria-label="반음 올리기">▲</button><button data-op="back" class="l" aria-label="앞으로">◀</button><button data-op="dn1" class="d" aria-label="반음 내리기">▼</button><button data-op="fwd" class="r" aria-label="뒤로">▶</button></div>
 </div>
 </main>
 
@@ -994,6 +998,11 @@ function edOp(f){
 const curBeats=n=>Math.max(.125,Math.round((n.bl!=null?n.bl:n.d/sbNow()/.92)*8)/8);
 function setLen(n,b){b=Math.max(.125,Math.round(b*8)/8);n.d=b*sbNow()*.92;n.bl=b}
 const clampM=m=>Math.max(21,Math.min(108,m));
+addEventListener('keydown',e=>{
+  if(!editing||e.target.tagName==='SELECT')return;
+  const k={ArrowUp:e.shiftKey?'up12':'up1',ArrowDown:e.shiftKey?'dn12':'dn1',ArrowLeft:'back',ArrowRight:'fwd',Delete:'del',Backspace:'del'}[e.key];
+  if(k){e.preventDefault();EDOPS[k]()}
+});
 const EDOPS={
   del:()=>{if(!sel.size)return;edPush();notes=notes.filter(n=>!sel.has(n));sel.clear();edAfter()},
   up1:()=>{edOp(n=>{n.m=clampM(n.m+1);delete n.bl});const f=[...sel][0];if(f)hear(f.m)},
@@ -1004,8 +1013,6 @@ const EDOPS={
   lenm:()=>edOp(n=>setLen(n,Math.max(.125,curBeats(n)-unitBeats()))),
   back:()=>edOp(n=>{n.t=Math.max(0,n.t-unitBeats()*sbNow());delete n.bl}),
   fwd:()=>edOp(n=>{n.t+=unitBeats()*sbNow();delete n.bl}),
-  treb:()=>edOp(n=>{n.staff=0}),
-  bass:()=>edOp(n=>{n.staff=1}),
   auto:()=>edOp(n=>{n.a0=!n.a0;applyAuto(n)}),
   clr:()=>{sel.clear();updEdBar()},
   undo:()=>{if(!edUndo.length)return;restoreNotes(edUndo.pop());edAfter()},
