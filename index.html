@@ -81,8 +81,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .ov.show{display:grid}
 #ebar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:none;background:rgba(26,15,51,.97);border-top:1px solid var(--line);padding:6px 8px;gap:6px;flex-direction:column}
 #ebar.show{display:flex}#ebar .er{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#ebar .pane{display:none}#ebar .pane.on{display:block}
-#ebar .hint{color:#b9aee0;font-size:13px}
-.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;flex:none;margin-left:auto}.dpad button{min-height:52px!important;font-size:22px!important;padding:0!important}
+#ebar .hint{color:#b9aee0;font-size:13px}#ebar .ebody{display:flex;gap:10px;align-items:flex-end}#ebar .eleft{flex:1;display:flex;flex-direction:column;gap:6px}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;flex:none;margin-left:auto;margin-bottom:0}.dpad button{min-height:52px!important;font-size:22px!important;padding:0!important}
 .dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .d{grid-column:2;grid-row:2}.dpad .r{grid-column:3;grid-row:2}
 #ebar button,#ebar select{min-height:42px;padding:4px 11px;font-size:14px}#ebar button.on{background:#6ad1ff;color:#10222c;border-color:#6ad1ff}#edInfo{color:#b9aee0;font-size:13px;margin-left:6px}
 
@@ -177,14 +177,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <div id="ebar">
   <div class="er"><button data-mode="note">선택</button><button data-mode="edit">수정</button><button data-mode="move">이동</button><button data-mode="add">음표 추가</button>
    <select id="edUnit"><option value="0.25">단위 ¼박</option><option value="0.5">단위 ½박</option><option value="1" selected>단위 1박</option></select><span id="edInfo"></span></div>
+  <div class="ebody"><div class="eleft">
   <div class="pane" data-pane="note"><div class="er"><span class="hint">음표를 눌러 고르세요 (여러 개 가능, 쉼표를 누르면 음표로 바뀜)</span><button data-op="clr">선택 해제</button></div></div>
   <div class="pane" data-pane="edit"><div class="er"><button data-op="del">삭제</button><button data-op="up12">옥타브 ▲</button><button data-op="dn12">옥타브 ▼</button>
-   <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="auto">자동반주 ↔ 내가 침</button>
+   <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="auto">자동반주 ↔ 내가 침</button></div>
+   <div class="er" style="margin-top:6px"><span class="hint">임시표</span><button data-op="accS">♯</button><button data-op="accF">♭</button><button data-op="accN">♮ 제자리표</button><button data-op="accX">자동</button>
    <select id="edQ"><option value="0.25">박자 ¼박(16분)</option><option value="0.5" selected>박자 ½박(8분)</option><option value="1">박자 1박</option></select><button data-op="quant">박자 맞추기</button></div></div>
-  <div class="pane" data-pane="move"><div class="er mv"><span class="hint">음표를 끌어서 옮기거나, 선택한 뒤 커서로 옮기세요</span>
-   <div class="dpad"><button data-op="up1" class="u" aria-label="반음 올리기">▲</button><button data-op="back" class="l" aria-label="앞으로">◀</button><button data-op="dn1" class="d" aria-label="반음 내리기">▼</button><button data-op="fwd" class="r" aria-label="뒤로">▶</button></div></div></div>
-  <div class="pane" data-pane="add"><div class="er"><span class="hint">악보의 원하는 자리를 누르면 음표가 생겨요 (길이는 선택·수정 탭에서)</span></div></div>
+  <div class="pane" data-pane="move"><div class="er"><span class="hint">음표를 끌어서 옮기거나, 선택한 뒤 오른쪽 커서로 옮기세요</span></div></div>
+  <div class="pane" data-pane="add"><div class="er"><span class="hint">악보의 원하는 자리를 누르면 음표가 생겨요 (길이는 수정 탭에서)</span></div></div>
   <div class="er"><button data-op="undo">되돌리기</button><button data-op="reset">원본 복원</button><button data-op="up">윗줄 보기</button><button data-op="down">아랫줄 보기</button><button data-op="done" class="main">완료</button></div>
+  </div>
+  <div class="dpad"><button data-op="up1" class="u" aria-label="반음 올리기">▲</button><button data-op="back" class="l" aria-label="앞으로">◀</button><button data-op="dn1" class="d" aria-label="반음 내리기">▼</button><button data-op="fwd" class="r" aria-label="뒤로">▶</button></div>
+  </div>
 </div>
 </main>
 
@@ -449,6 +453,7 @@ function fxHit(m,perfect){
 }
 /* ---------- 악보 (마디·박자·보표를 갖춘 일반 악보 형태) ---------- */
 const GAPH=4;
+const PCF=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
 const PCM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]];
 const CLEF_G=4.6,CLEF_GY=0.2,CLEF_F=4.6,CLEF_FY=3.1;
 // 곡별 [한 마디의 박(4분음표 기준), 박자표, 첫 마디가 시작되는 박(못갖춘마디 길이 보정)]
@@ -493,16 +498,17 @@ function buildScore(){
         const nb=gi+1<gs.length?gs[gi+1].bt:ms.b1,gap=Math.max(nb-g.bt,.125);
         let act=0;for(const n of g.notes)act=Math.max(act,n.bl);
         const dur=qDown(Math.min(act>=gap-.26?gap:act,gap+.02));
-        const pos=g.notes.map(n=>{const o=Math.floor(n.m/12)-1,p=PCM[((n.m%12)+12)%12];return {i:o*7+p[0],sh:p[1],n}}).sort((x,y)=>x.i-y.i);
+        const pos=g.notes.map(n=>{const o=Math.floor(n.m/12)-1,pc=((n.m%12)+12)%12,p=(n.acc==='f'?PCF:PCM)[pc];return {i:o*7+p[0],sh:p[1],n}}).sort((x,y)=>x.i-y.i);
         ev.push({type:'n',bt:g.bt,dur,pos});cur=g.bt+dur;
       }
       addRests(cur,ms.b1);
+      {const stt=new Map();for(const e of ev){if(e.type!=='n')continue;for(const p of e.pos){const c=stt.get(p.i)||0;p.show=p.sh!==c?(p.sh===0?'n':p.sh>0?'s':'f'):null;if(!p.show&&p.n.acc==='n'&&p.sh===0)p.show='n';stt.set(p.i,p.sh)}}}
     }
     const evs=[...ms.ev[0],...ms.ev[1]],times=evs.map(e=>e.bt).sort((a,b)=>a-b),cols=[];
     for(const t of times)if(!cols.length||t-cols[cols.length-1]>.02)cols.push(t);
     if(!cols.length)cols.push(ms.b0);
     ms.cols=cols;ms.hasAcc=cols.map(()=>false);
-    for(const e of evs){let c=0;for(let j=0;j<cols.length;j++)if(cols[j]<=e.bt+.02)c=j;e.col=c;if(e.type==='n'&&e.pos.some(p=>p.sh))ms.hasAcc[c]=true}
+    for(const e of evs){let c=0;for(let j=0;j<cols.length;j++)if(cols[j]<=e.bt+.02)c=j;e.col=c;if(e.type==='n'&&e.pos.some(p=>p.show))ms.hasAcc[c]=true}
     ms.ws=cols.map((t,c)=>{const nx=c+1<cols.length?cols[c+1]:ms.b1,gp=Math.max(.125,nx-t);return (14+26*Math.sqrt(gp)+(ms.hasAcc[c]?9:0))*u});
     ms.lead=10*u;ms.w=Math.max(ms.ws.reduce((a,b)=>a+b,0)+ms.lead+8*u,64*u);
   }
@@ -632,7 +638,7 @@ function drawSystem(sy,y0,cm,cc,curB){
           if(e.dur>=4){ctx.ellipse(hx,hy,rx*1.15,ry,0,0,7);ctx.lineWidth=1.8;ctx.stroke()}
           else{ctx.ellipse(hx,hy,rx,ry,-.35,0,7);if(e.dur>=2){ctx.lineWidth=1.8;ctx.stroke()}else ctx.fill()}
           ctx.lineWidth=1;
-          if(p.sh){ctx.font='bold '+Math.round(Math.max(9,s*3.4))+'px sans-serif';ctx.textAlign='right';ctx.fillText('#',e.x-rx-1,hy+s*1.2)}
+          if(p.show){ctx.font='bold '+Math.round(Math.max(10,s*3.8))+'px "Segoe UI Symbol","Noto Sans Symbols 2","Noto Music",sans-serif';ctx.textAlign='right';ctx.fillText(p.show==='s'?'\u266F':p.show==='f'?'\u266D':'\u266E',e.x-rx-1,hy+s*1.2)}
           if(DOTTED.has(e.dur)){ctx.beginPath();ctx.arc(hx+rx+3*u,p.i%2===0?hy-s:hy,Math.max(1.3,s*.4),0,7);ctx.fill()}
         }
         // 기둥
@@ -943,12 +949,12 @@ function applyAuto(n){n.auto=!!n.a0||(isTwoHand()&&hand!=='both'&&n.hand!==hand)
 function baseNotes(useSaved){
   let ns=parseSong(curSong());
   const ov=useSaved?store.get('pl_ed',{})[edKey()]:null;
-  if(ov)ns=ov.map(a=>({m:a[0],t:a[1],d:a[2],h:0,auto:!!a[3],hand:a[4]||undefined,staff:a[5]<0?undefined:a[5]}));
+  if(ov)ns=ov.map(a=>({m:a[0],t:a[1],d:a[2],h:0,auto:!!a[3],hand:a[4]||undefined,staff:a[5]<0?undefined:a[5],acc:a[6]||undefined}));
   for(const n of ns)n.a0=!!n.auto;
   return ns;
 }
 const SEMI=[0,2,4,5,7,9,11];
-const snapNotes=()=>notes.map(n=>({m:n.m,t:n.t,d:n.d,a0:n.a0,hand:n.hand,staff:n.staff,h:n.h}));
+const snapNotes=()=>notes.map(n=>({m:n.m,t:n.t,d:n.d,a0:n.a0,hand:n.hand,staff:n.staff,acc:n.acc,h:n.h}));
 function restoreNotes(sn){notes=sn.map(a=>({...a,s:0,auto:false}));notes.forEach(applyAuto);sel.clear()}
 function edPush(){edUndo.push(snapNotes());if(edUndo.length>60)edUndo.shift()}
 function edAfter(){
@@ -959,7 +965,7 @@ function edAfter(){
 }
 function edSave(){
   const all=store.get('pl_ed',{});
-  all[edKey()]=notes.map(n=>[n.m,+n.t.toFixed(4),+n.d.toFixed(3),n.a0?1:0,n.hand||'',n.staff==null?-1:n.staff]);
+  all[edKey()]=notes.map(n=>[n.m,+n.t.toFixed(4),+n.d.toFixed(3),n.a0?1:0,n.hand||'',n.staff==null?-1:n.staff,n.acc||'']);
   store.set('pl_ed',all);
 }
 function calcRange(){
@@ -1008,15 +1014,19 @@ addEventListener('keydown',e=>{
 });
 const EDOPS={
   del:()=>{if(!sel.size)return;edPush();notes=notes.filter(n=>!sel.has(n));sel.clear();edAfter()},
-  up1:()=>{edOp(n=>{n.m=clampM(n.m+1);delete n.bl});const f=[...sel][0];if(f)hear(f.m)},
-  dn1:()=>{edOp(n=>{n.m=clampM(n.m-1);delete n.bl});const f=[...sel][0];if(f)hear(f.m)},
-  up12:()=>{edOp(n=>{n.m=clampM(n.m+12)});const f=[...sel][0];if(f)hear(f.m)},
-  dn12:()=>{edOp(n=>{n.m=clampM(n.m-12)});const f=[...sel][0];if(f)hear(f.m)},
+  up1:()=>{edOp(n=>{delete n.acc;n.m=clampM(n.m+1);delete n.bl});const f=[...sel][0];if(f)hear(f.m)},
+  dn1:()=>{edOp(n=>{delete n.acc;n.m=clampM(n.m-1);delete n.bl});const f=[...sel][0];if(f)hear(f.m)},
+  up12:()=>{edOp(n=>{delete n.acc;n.m=clampM(n.m+12)});const f=[...sel][0];if(f)hear(f.m)},
+  dn12:()=>{edOp(n=>{delete n.acc;n.m=clampM(n.m-12)});const f=[...sel][0];if(f)hear(f.m)},
   lenp:()=>edOp(n=>setLen(n,curBeats(n)+unitBeats())),
   lenm:()=>edOp(n=>setLen(n,Math.max(.125,curBeats(n)-unitBeats()))),
   back:()=>edOp(n=>{n.t=Math.max(0,n.t-unitBeats()*sbNow());delete n.bl}),
   fwd:()=>edOp(n=>{n.t+=unitBeats()*sbNow();delete n.bl}),
   auto:()=>edOp(n=>{n.a0=!n.a0;applyAuto(n)}),
+  accS:()=>edOp(n=>{if(isBlack(n.m))n.acc='s'}),
+  accF:()=>edOp(n=>{if(isBlack(n.m))n.acc='f'}),
+  accN:()=>edOp(n=>{if(!isBlack(n.m))n.acc='n'}),
+  accX:()=>edOp(n=>{delete n.acc}),
   clr:()=>{sel.clear();updEdBar()},
   undo:()=>{if(!edUndo.length)return;restoreNotes(edUndo.pop());edAfter()},
   reset:()=>{if(!confirm('이 곡의 수정 내용을 모두 지우고 원본으로 되돌릴까요?'))return;
@@ -1067,7 +1077,7 @@ function edMove(n,x,y){
   const L0=locate(x,y);if(!L0)return;
   const sb=sbNow(),dBt=L0.bt-n.t/sb,dM=L0.m-n.m,tgt=sel.has(n)?[...sel]:[n];
   edPush();
-  for(const t of tgt){t.t=Math.max(0,t.t+dBt*sb);t.m=clampM(t.m+dM);delete t.bl}
+  for(const t of tgt){t.t=Math.max(0,t.t+dBt*sb);if(dM){t.m=clampM(t.m+dM);delete t.acc}delete t.bl}
   n.staff=L0.treb?0:1;
   if(!sel.has(n)){sel.clear();sel.add(n)}
   hear(n.m);edAfter();
