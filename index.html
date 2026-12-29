@@ -182,6 +182,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <div class="pane" data-pane="edit"><div class="er"><button data-op="del">삭제</button><button data-op="up12">옥타브 ▲</button><button data-op="dn12">옥타브 ▼</button>
    <button data-op="lenp">길이 +</button><button data-op="lenm">길이 −</button><button data-op="auto">자동반주 ↔ 내가 침</button></div>
    <div class="er" style="margin-top:6px"><span class="hint">임시표</span><button data-op="accS">♯</button><button data-op="accF">♭</button><button data-op="accN">♮ 제자리표</button><button data-op="accX">자동</button>
+   <select id="edKey"><option value="auto">조표 자동</option><option value="0">다장조 (조표 없음)</option><option value="1">사장조 ♯1</option><option value="2">라장조 ♯2</option><option value="3">가장조 ♯3</option><option value="4">마장조 ♯4</option><option value="5">나장조 ♯5</option><option value="6">올림바장조 ♯6</option><option value="7">올림다장조 ♯7</option><option value="-1">바장조 ♭1</option><option value="-2">내림나장조 ♭2</option><option value="-3">내림마장조 ♭3</option><option value="-4">내림가장조 ♭4</option><option value="-5">내림라장조 ♭5</option><option value="-6">내림사장조 ♭6</option><option value="-7">내림다장조 ♭7</option></select>
    <select id="edQ"><option value="0.25">박자 ¼박(16분)</option><option value="0.5" selected>박자 ½박(8분)</option><option value="1">박자 1박</option></select><button data-op="quant">박자 맞추기</button></div></div>
   <div class="pane" data-pane="move"><div class="er"><span class="hint">음표를 끌어서 옮기거나, 선택한 뒤 오른쪽 커서로 옮기세요</span></div></div>
   <div class="pane" data-pane="add"><div class="er"><span class="hint">악보의 원하는 자리를 누르면 음표가 생겨요 (길이는 수정 탭에서)</span></div></div>
@@ -297,6 +298,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 
 const full88=()=>kbSel==='88'||(kbSel==='def'&&curSong().sec!=='tut');
 function prepare(){
+  kcache=null;
   notes=baseNotes(true);
   const twoHand=notes.some(n=>n.hand==='R')&&notes.some(n=>n.hand==='L');$('hand').disabled=!twoHand;
   $('ttl').textContent=curSong().name||'';
@@ -453,6 +455,22 @@ function fxHit(m,perfect){
 }
 /* ---------- 악보 (마디·박자·보표를 갖춘 일반 악보 형태) ---------- */
 const GAPH=4;
+let kcache=null;
+const SHARP_ORD=[3,0,4,1,5,2,6],FLAT_ORD=[6,2,5,1,4,0,3],SHARP_POS=[38,35,39,36,33,37,34],FLAT_POS=[34,37,33,36,32,35,31];
+const KEY_NAMES={0:'다장조 (조표 없음)',1:'사장조 ♯1',2:'라장조 ♯2',3:'가장조 ♯3',4:'마장조 ♯4',5:'나장조 ♯5',6:'올림바장조 ♯6',7:'올림다장조 ♯7',
+ '-1':'바장조 ♭1','-2':'내림나장조 ♭2','-3':'내림마장조 ♭3','-4':'내림가장조 ♭4','-5':'내림라장조 ♭5','-6':'내림사장조 ♭6','-7':'내림다장조 ♭7'};
+function detectKey(){
+  if(!notes.length)return 0;
+  const h=new Array(12).fill(0);for(const n of notes)h[((n.m%12)+12)%12]++;
+  const maj=[0,2,4,5,7,9,11];let best=0,bc=1e9;
+  for(const k of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7]){
+    const ton=((k*7)%12+12)%12,sc=new Set(maj.map(x=>(x+ton)%12));let c=0;
+    for(let p=0;p<12;p++)if(!sc.has(p))c+=h[p];
+    if(c<bc-1e-9){bc=c;best=k}
+  }
+  return best;
+}
+const keyOverride=()=>store.get('pl_key',{})[edKey()];
 const PCF=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[4,-1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
 const PCM=[[0,0],[0,1],[1,0],[1,1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[5,1],[6,0]];
 const CLEF_G=4.6,CLEF_GY=0.2,CLEF_F=4.6,CLEF_FY=3.1;
@@ -475,6 +493,8 @@ function buildScore(){
   SH=null;
   if(sheetMode==='off'||!notes.length||W<80)return;
   const mt=songMeta(),sb=mt.sb,bar=mt.bar,off=mt.off,s=sheetS,u=s/3.3;
+  const ko=keyOverride(),key=ko!=null?ko:(kcache!=null?kcache:(kcache=detectKey())),ksW=key?Math.abs(key)*s*2.5+6:0;
+  const sigAcc=new Array(7).fill(0);for(let j=0;j<Math.abs(key);j++)sigAcc[(key>0?SHARP_ORD:FLAT_ORD)[j]]=key>0?1:-1;
   for(const n of notes){n.bt=n.t/sb;if(n.bl==null)n.bl=Math.max(n.d/sb/.92,.125)}
   const first=off>0?-1:0;let lastK=first;
   for(const n of notes){const k=Math.floor((n.bt-off)/bar+1e-6);if(k>lastK)lastK=k}
@@ -498,11 +518,11 @@ function buildScore(){
         const nb=gi+1<gs.length?gs[gi+1].bt:ms.b1,gap=Math.max(nb-g.bt,.125);
         let act=0;for(const n of g.notes)act=Math.max(act,n.bl);
         const dur=qDown(Math.min(act>=gap-.26?gap:act,gap+.02));
-        const pos=g.notes.map(n=>{const o=Math.floor(n.m/12)-1,pc=((n.m%12)+12)%12,p=(n.acc==='f'?PCF:PCM)[pc];return {i:o*7+p[0],sh:p[1],n}}).sort((x,y)=>x.i-y.i);
+        const pos=g.notes.map(n=>{const o=Math.floor(n.m/12)-1,pc=((n.m%12)+12)%12,p=(n.acc==='f'||(n.acc!=='s'&&key<0)?PCF:PCM)[pc];return {i:o*7+p[0],sh:p[1],n}}).sort((x,y)=>x.i-y.i);
         ev.push({type:'n',bt:g.bt,dur,pos});cur=g.bt+dur;
       }
       addRests(cur,ms.b1);
-      {const stt=new Map();for(const e of ev){if(e.type!=='n')continue;for(const p of e.pos){const c=stt.get(p.i)||0;p.show=p.sh!==c?(p.sh===0?'n':p.sh>0?'s':'f'):null;if(!p.show&&p.n.acc==='n'&&p.sh===0)p.show='n';stt.set(p.i,p.sh)}}}
+      {const stt=new Map();for(const e of ev){if(e.type!=='n')continue;for(const p of e.pos){const c=stt.has(p.i)?stt.get(p.i):sigAcc[((p.i%7)+7)%7];p.show=p.sh!==c?(p.sh===0?'n':p.sh>0?'s':'f'):null;if(!p.show&&p.n.acc==='n'&&p.sh===0)p.show='n';stt.set(p.i,p.sh)}}}
     }
     const evs=[...ms.ev[0],...ms.ev[1]],times=evs.map(e=>e.bt).sort((a,b)=>a-b),cols=[];
     for(const t of times)if(!cols.length||t-cols[cols.length-1]>.02)cols.push(t);
@@ -515,17 +535,17 @@ function buildScore(){
   // 줄 나누기: 화면 너비에 맞게 마디를 채우고 늘려서 맞춤
   const sys=[];let cu={ms:[],w:0};
   for(const ms of meas){
-    const avail=W-12-(sys.length?42:64);
+    const avail=W-12-(sys.length?42:64)-ksW;
     if(cu.ms.length&&cu.w+ms.w>avail){sys.push(cu);cu={ms:[],w:0}}
     cu.ms.push(ms);cu.w+=ms.w;
   }
   if(cu.ms.length)sys.push(cu);
   sys.forEach((sy,i)=>{
-    sy.i=i;sy.x0=i?42:64;const av=W-12-sy.x0,last=i===sys.length-1;
+    sy.i=i;sy.x0=(i?42:64)+ksW;const av=W-12-sy.x0,last=i===sys.length-1;
     let f=av/sy.w;f=last?Math.min(f,1.15):Math.min(f,2.4);sy.f=Math.max(.7,f);
     let x=0;for(const ms of sy.ms){ms.sys=i;ms.x=x;ms.W=ms.w*sy.f;x+=ms.W}sy.W=x;
   });
-  SH={meas,sys,first,mt,s,u,g6};
+  SH={meas,sys,first,mt,s,u,g6,key,ksW};
 }
 
 function drawSheet(){
@@ -558,9 +578,14 @@ function drawSystem(sy,y0,cm,cc,curB){
     ctx.font=Math.round(L*CLEF_F)+'px "Noto Music"';ctx.fillText('\u{1D122}',9,yS(24,1)+L*CLEF_FY);
   }else{ctx.font='italic bold '+Math.round(L*3)+'px serif';ctx.fillText('G',14,yB(32)+L);ctx.fillText('F',14,yS(24,1)+L)}
   // 박자표 (첫 줄만)
+  if(SH.key){
+    const arr=SH.key>0?SHARP_POS:FLAT_POS,sg=SH.key>0?'\u266F':'\u266D',st=s*2.5;
+    ctx.fillStyle='#1d1830';ctx.textAlign='center';ctx.font='bold '+Math.round(Math.max(11,s*4.2))+'px "Segoe UI Symbol","Noto Sans Symbols 2","Noto Music",sans-serif';
+    for(let j=0;j<Math.abs(SH.key);j++){const x=44+j*st+st/2;ctx.fillText(sg,x,yB(arr[j])+s*1.5);ctx.fillText(sg,x,yS(arr[j]-14,1)+s*1.5)}
+  }
   if(sy.i===0){
-    const [ta,tb]=mt.ts.split('/');ctx.textAlign='center';ctx.font='bold '+Math.round(L*2.5)+'px "Noto Sans KR",sans-serif';
-    for(const base of [30,18]){const q=base===18;ctx.fillText(ta,46,yS(base+4,q));ctx.fillText(tb,46,yS(base,q))}
+    const tx=46+SH.ksW;const [ta,tb]=mt.ts.split('/');ctx.textAlign='center';ctx.font='bold '+Math.round(L*2.5)+'px "Noto Sans KR",sans-serif';
+    for(const base of [30,18]){const q=base===18;ctx.fillText(ta,tx,yS(base+4,q));ctx.fillText(tb,tx,yS(base,q))}
   }
   const colOf=(pos,isCur)=>{
     let hit=0,miss=0,played=0,auto=0;
@@ -981,10 +1006,11 @@ function calcRange(){
 const sbNow=()=>songMeta().sb;
 const unitBeats=()=>+$('edUnit').value;
 function hear(m){ensureAC();sOn(m,.8,.5)}
+$('edKey').onchange=e=>{const all=store.get('pl_key',{});if(e.target.value==='auto')delete all[edKey()];else all[edKey()]=+e.target.value;store.set('pl_key',all);if(e.target.value==='auto')kcache=null;buildScore()};
 function startEdit(){
   if(!paused||editing)return;
   editing=true;editPrevSheet=sheetMode;sheetMode='only';edUndo=[];sel.clear();
-  $('bsheet').disabled=true;$('ebar').classList.add('show');
+  $('bsheet').disabled=true;$('ebar').classList.add('show');{const ko=keyOverride();$('edKey').value=ko==null?'auto':String(ko)}
   layout();
   if(SH){const mt=SH.mt,b=songTime/mt.sb;let mi=Math.floor((b-mt.off)/mt.bar+1e-6)-SH.first;mi=Math.max(0,Math.min(SH.meas.length-1,mi));editTop=SH.meas[mi].sys}
   updEdBar();
